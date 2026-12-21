@@ -633,7 +633,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       provider === "gemini"
                         ? "https://generativelanguage.googleapis.com/v1beta"
                         : "https://api.deepseek.com/v1",
-                    llm_model: provider === "gemini" ? "gemini-2.5-flash" : "deepseek-chat",
+                    llm_model: provider === "gemini" ? "gemini-3.5-flash-lite" : "deepseek-chat",
                   });
                 }}
                 className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
@@ -696,7 +696,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 默认开启 AI 看图拆解封面构图与配色（多模态）
               </strong>
               <span className="block text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
-                开启后，趋势拆解与创作大纲将附带爆款封面实图，分析构图、配色色值与大字排版。需选用视觉模型（如 gemini-2.5-flash / gpt-4o / qwen-vl-max），纯文本模型（如 deepseek-chat）请保持关闭。
+                开启后，趋势拆解与创作大纲将附带爆款封面实图，分析构图、配色色值与大字排版。需选用视觉模型（如 gemini-3.5-flash-lite / gpt-4o / qwen-vl-max），纯文本模型（如 deepseek-chat）请保持关闭。
               </span>
             </span>
           </label>

@@ -96,7 +96,7 @@ class AiService:
         if not api_key:
             raise AiServiceError("尚未配置大模型 API Key，请先在「设置 -> AI 分析配置」中填写你自己的 Key。")
         if not model:
-            model = "gemini-2.5-flash" if provider == "gemini" else "deepseek-chat"
+            model = "gemini-3.5-flash-lite" if provider == "gemini" else "deepseek-chat"
         if not base_url:
             base_url = (
                 "https://generativelanguage.googleapis.com/v1beta"
@@ -202,7 +202,7 @@ class AiService:
                 if any(k in lower for k in ("image", "vision", "multimodal", "content", "unsupported")):
                     raise AiServiceError(
                         f"当前模型「{model}」可能不支持多模态看图输入（HTTP {exc.response.status_code}）。"
-                        f"请关闭「看图分析封面」选项，或切换至支持视觉的模型（如 gemini-2.5-flash / gpt-4o / qwen-vl-max）。"
+                        f"请关闭「看图分析封面」选项，或切换至支持视觉的模型（如 gemini-3.5-flash-lite / gpt-4o / qwen-vl-max）。"
                         f"\n原始返回：{detail}"
                     ) from exc
             raise AiServiceError(f"大模型接口调用失败（HTTP {exc.response.status_code}）：{detail}") from exc
