@@ -107,6 +107,7 @@ class SettingsUpdateRequest(BaseModel):
     rate_limit_max_sec: Optional[float] = Field(default=None, ge=0.5, le=60.0)
     clipboard_monitor_enabled: Optional[bool] = None
     theme: Optional[str] = None
+    font_scale: Optional[str] = None
     llm_provider: Optional[str] = None
     llm_base_url: Optional[str] = None
     llm_model: Optional[str] = None
@@ -125,3 +126,12 @@ class LlmTestRequest(BaseModel):
     llm_base_url: Optional[str] = None
     llm_model: Optional[str] = None
     llm_api_key: Optional[str] = None
+
+
+class ClearLocalDataRequest(BaseModel):
+    clear_notes: bool = False
+    clear_media_files: bool = False
+    clear_boards: bool = False
+    clear_trends: bool = False
+    clear_sync_jobs: bool = False
+    clear_exports: bool = False

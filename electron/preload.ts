@@ -16,6 +16,11 @@ export interface XhsElectronAPI {
   onClipboardDetected: (
     callback: (payload: { text: string; urls: string[] }) => void
   ) => () => void;
+  minimizeWindow: () => Promise<void>;
+  toggleMaximizeWindow: () => Promise<boolean>;
+  closeWindow: () => Promise<void>;
+  isWindowMaximized: () => Promise<boolean>;
+  onWindowMaximizedChange: (callback: (maximized: boolean) => void) => () => void;
 }
 
 const api: XhsElectronAPI = {
@@ -34,6 +39,16 @@ const api: XhsElectronAPI = {
     ) => callback(payload);
     ipcRenderer.on("clipboard:xhs-detected", listener);
     return () => ipcRenderer.removeListener("clipboard:xhs-detected", listener);
+  },
+  minimizeWindow: () => ipcRenderer.invoke("window:minimize"),
+  toggleMaximizeWindow: () => ipcRenderer.invoke("window:toggle-maximize"),
+  closeWindow: () => ipcRenderer.invoke("window:close"),
+  isWindowMaximized: () => ipcRenderer.invoke("window:is-maximized"),
+  onWindowMaximizedChange: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) =>
+      callback(maximized);
+    ipcRenderer.on("window:maximized-change", listener);
+    return () => ipcRenderer.removeListener("window:maximized-change", listener);
   },
 };
 

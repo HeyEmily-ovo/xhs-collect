@@ -3,12 +3,25 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 17px;
+  }
+
   html,
   body,
   #root {
     height: 100%;
     margin: 0;
+    background: transparent;
   }
+}
+
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
 }
 
 ::-webkit-scrollbar {
@@ -27,13 +40,4 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.6);
-}
-
-.masonry-grid {
-  column-gap: 1rem;
-}
-
-.masonry-item {
-  break-inside: avoid;
-  margin-bottom: 1rem;
 }

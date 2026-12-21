@@ -1,6 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
-  BookmarkCheck,
   FolderKanban,
   LayoutGrid,
   LogIn,
@@ -10,7 +9,9 @@ import {
   Settings,
   Sun,
   TrendingUp,
+  User,
 } from "lucide-react";
+import { getProxyImageUrl } from "../lib/api";
 import type { AuthStatus } from "../types/api";
 
 export type NavTab = "library" | "boards" | "trends" | "sync" | "settings";
@@ -44,29 +45,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenQrLogin,
   totalNotes,
 }) => {
-  return (
-    <aside className="w-60 shrink-0 border-r border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col justify-between select-none">
-      <div>
-        {/* Brand */}
-        <div className="px-5 pt-5 pb-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-xhs-500 to-rose-600 flex items-center justify-center text-white shadow-sm">
-            <BookmarkCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="font-bold text-base tracking-tight text-slate-900 dark:text-white leading-tight">
-              XHS Collect
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-zinc-400">
-              竞品素材与趋势工作台
-            </div>
-          </div>
-        </div>
+  const [avatarError, setAvatarError] = useState(false);
 
+  useEffect(() => {
+    setAvatarError(false);
+  }, [auth?.avatar]);
+
+  const avatarSrc = auth?.avatar ? getProxyImageUrl(auth.avatar) : "";
+
+  return (
+    <aside className="w-60 shrink-0 border-r border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col justify-between select-none">
+      <div>
         {/* Quick Import CTA */}
-        <div className="px-4 pb-4">
+        <div className="px-4 pt-4 pb-3">
           <button
             onClick={onOpenImport}
-            className="w-full py-2.5 px-3 rounded-xl bg-xhs-500 hover:bg-xhs-600 text-white text-sm font-medium flex items-center justify-center gap-2 shadow-sm transition-colors"
+            className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-xhs-500 to-rose-500 hover:from-xhs-600 hover:to-rose-600 text-white text-sm font-medium flex items-center justify-center gap-2 shadow-sm shadow-rose-500/20 transition-all"
           >
             <Plus className="w-4 h-4" />
             粘贴链接快速采集
@@ -103,13 +97,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Account + Theme */}
+      {/* Bottom Account (with User Avatar) + Theme */}
       <div className="p-3 border-t border-slate-200 dark:border-zinc-800 space-y-2">
-        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/60 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/60 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative shrink-0">
+              {auth?.authenticated && avatarSrc && !avatarError ? (
+                <img
+                  src={avatarSrc}
+                  alt={auth.nickname || "用户头像"}
+                  onError={() => setAvatarError(true)}
+                  className="w-9 h-9 rounded-full object-cover ring-2 ring-xhs-500/25 bg-slate-200 dark:bg-zinc-700"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-100 to-rose-200 dark:from-zinc-700 dark:to-zinc-800 text-xhs-600 dark:text-rose-300 flex items-center justify-center font-semibold text-xs ring-1 ring-rose-200 dark:ring-zinc-700">
+                  {auth?.authenticated && auth.nickname ? (
+                    auth.nickname.slice(0, 1)
+                  ) : (
+                    <User className="w-4 h-4" />
+                  )}
+                </div>
+              )}
               <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-zinc-900 ${
                   auth?.authenticated
                     ? "bg-emerald-500"
                     : auth?.has_cookie
@@ -117,18 +127,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : "bg-slate-400"
                 }`}
               />
-              <span className="text-xs font-medium truncate text-slate-800 dark:text-zinc-200">
+            </div>
+
+            <div className="min-w-0">
+              <div className="text-xs font-semibold truncate text-slate-900 dark:text-zinc-100">
                 {auth?.authenticated
                   ? auth.nickname || "已登录小红书"
                   : auth?.has_cookie
                   ? "登录态需验证"
                   : "未登录小红书"}
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-0.5">
-              {auth?.authenticated ? `小红书号: ${auth.red_id || auth.user_id}` : "点击扫码自动获取 Cookie"}
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-0.5">
+                {auth?.authenticated
+                  ? auth.red_id
+                    ? `小红书号 ${auth.red_id}`
+                    : `ID ${auth.user_id.slice(0, 10)}`
+                  : "点击扫码自动获取"}
+              </div>
             </div>
           </div>
+
           <button
             onClick={onOpenQrLogin}
             title={auth?.authenticated ? "重新扫码登录" : "扫码登录小红书"}
@@ -143,7 +161,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between transition-colors"
         >
           <span>{theme === "dark" ? "深色模式" : "浅色模式"}</span>
-          {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          {theme === "dark" ? (
+            <Sun className="w-4 h-4 text-amber-400" />
+          ) : (
+            <Moon className="w-4 h-4" />
+          )}
         </button>
       </div>
     </aside>

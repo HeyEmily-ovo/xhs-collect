@@ -258,3 +258,37 @@ def test_full_api_workflow(tmp_path: Path):
     auth_alert = client.get("/api/auth/status").json()["alert"]
     assert auth_alert["kind"] == "risk_control"
 
+    # 13. Font scale setting, storage summary & granular local data cleanup
+    fs_upd = client.patch("/api/settings", json={"font_scale": "large"}).json()
+    assert fs_upd["font_scale"] == "large"
+
+    dummy_media = app.state.container.settings.media_dir / "dummy.jpg"
+    dummy_media.write_bytes(b"1234567890")
+    summary_before = client.get("/api/settings/storage-summary").json()
+    assert summary_before["counts"]["notes"] >= 3
+    assert summary_before["media_files"] >= 1
+    assert summary_before["export_files"] >= 1
+
+    cleared = client.post(
+        "/api/settings/clear-data",
+        json={
+            "clear_notes": True,
+            "clear_media_files": True,
+            "clear_boards": True,
+            "clear_trends": True,
+            "clear_sync_jobs": True,
+            "clear_exports": True,
+        },
+    ).json()
+    assert cleared["ok"] is True
+    assert cleared["deleted"]["notes"] >= 3
+    assert cleared["media_files_removed"] >= 1
+    assert not dummy_media.exists()
+
+    summary_after = client.get("/api/settings/storage-summary").json()
+    assert summary_after["counts"]["notes"] == 0
+    assert summary_after["counts"]["boards"] == 0
+    assert summary_after["counts"]["trend_snapshots"] == 0
+    # Cookie session must survive local data cleanup
+    assert client.get("/api/auth/status").json()["has_cookie"] is True
+

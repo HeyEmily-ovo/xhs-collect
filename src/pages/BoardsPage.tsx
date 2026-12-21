@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { MasonryGrid } from "../components/MasonryGrid";
 import { NoteCard } from "../components/NoteCard";
 import { api } from "../lib/api";
 import { copyToClipboard } from "../lib/format";
@@ -135,7 +136,7 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
   return (
     <div className="h-full flex">
       {/* Left board list */}
-      <div className="w-72 shrink-0 border-r border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 flex flex-col">
+      <div className="w-64 lg:w-72 shrink-0 border-r border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 flex flex-col">
         <div className="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
           <h2 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <FolderKanban className="w-4 h-4 text-xhs-500" />
@@ -355,11 +356,15 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
                   <p className="mt-1">在「素材库」点开任意笔记，即可在右侧拆解栏勾选归入本选题。</p>
                 </div>
               ) : (
-                <div className="masonry-grid columns-2 md:columns-3 xl:columns-4">
-                  {boardNotes.map((n) => (
-                    <NoteCard key={n.note_id} note={n} onClick={(item) => onSelectNote(item.note_id)} />
-                  ))}
-                </div>
+                <MasonryGrid
+                  items={boardNotes}
+                  getKey={(n) => n.note_id}
+                  minColumnWidth={220}
+                  maxColumns={5}
+                  renderItem={(n) => (
+                    <NoteCard note={n} onClick={(item) => onSelectNote(item.note_id)} />
+                  )}
+                />
               )}
             </div>
           </>

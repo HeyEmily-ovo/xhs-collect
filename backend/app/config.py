@@ -44,6 +44,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "rate_limit_max_sec": 3.0,
     "clipboard_monitor_enabled": False,
     "theme": "light",
+    "font_scale": "normal",
     "llm_provider": "openai_compatible",
     "llm_base_url": "https://api.deepseek.com/v1",
     "llm_model": "deepseek-chat",

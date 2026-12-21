@@ -14,6 +14,11 @@ export interface XhsDesktopBridge {
   onClipboardDetected: (
     callback: (payload: { text: string; urls: string[] }) => void
   ) => () => void;
+  minimizeWindow: () => Promise<void>;
+  toggleMaximizeWindow: () => Promise<boolean>;
+  closeWindow: () => Promise<void>;
+  isWindowMaximized: () => Promise<boolean>;
+  onWindowMaximizedChange: (callback: (maximized: boolean) => void) => () => void;
 }
 
 declare global {
@@ -262,9 +267,37 @@ export interface AppSettings {
   rate_limit_max_sec: number;
   clipboard_monitor_enabled: boolean;
   theme: "light" | "dark";
+  font_scale: "compact" | "normal" | "large" | "xlarge";
   llm_provider: "openai_compatible" | "gemini";
   llm_base_url: string;
   llm_model: string;
   llm_api_key: string;
   llm_api_key_configured?: boolean;
+}
+
+export interface StorageSummary {
+  counts: {
+    notes: number;
+    comments: number;
+    media_records: number;
+    boards: number;
+    custom_tags: number;
+    trend_snapshots: number;
+    sync_jobs: number;
+  };
+  media_files: number;
+  media_bytes: number;
+  export_files: number;
+  export_bytes: number;
+  db_bytes: number;
+  total_bytes: number;
+}
+
+export interface ClearLocalDataPayload {
+  clear_notes: boolean;
+  clear_media_files: boolean;
+  clear_boards: boolean;
+  clear_trends: boolean;
+  clear_sync_jobs: boolean;
+  clear_exports: boolean;
 }

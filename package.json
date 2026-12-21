@@ -46,6 +46,7 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
+      "assets/icon.*",
       "package.json"
     ],
     "extraResources": [
@@ -58,6 +59,7 @@
       }
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
         {
           "target": "nsis",

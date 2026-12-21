@@ -1023,3 +1023,63 @@ class Database:
                 "SELECT * FROM sync_jobs ORDER BY created_at DESC LIMIT ?", (limit,)
             ).fetchall()
             return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------
+    # Storage Summary & Cleanup
+    # ------------------------------------------------------------------
+    def get_storage_counts(self) -> dict[str, int]:
+        with self._lock, self.connect() as conn:
+            def _cnt(table: str) -> int:
+                return int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] or 0)
+
+            return {
+                "notes": _cnt("notes"),
+                "comments": _cnt("note_comments"),
+                "media_records": _cnt("note_media"),
+                "boards": _cnt("boards"),
+                "custom_tags": _cnt("custom_tags"),
+                "trend_snapshots": _cnt("trend_snapshots"),
+                "sync_jobs": _cnt("sync_jobs"),
+            }
+
+    def clear_data(
+        self,
+        *,
+        clear_notes: bool = False,
+        clear_media_records_status: bool = False,
+        clear_boards: bool = False,
+        clear_trends: bool = False,
+        clear_sync_jobs: bool = False,
+    ) -> dict[str, int]:
+        deleted: dict[str, int] = {
+            "notes": 0,
+            "boards": 0,
+            "trend_snapshots": 0,
+            "sync_jobs": 0,
+        }
+        with self._lock:
+            with self.connect() as conn:
+                if clear_notes:
+                    deleted["notes"] = int(conn.execute("DELETE FROM notes").rowcount or 0)
+                    conn.execute("DELETE FROM custom_tags")
+                    conn.execute("UPDATE trend_items SET saved_to_library = 0")
+                elif clear_media_records_status:
+                    conn.execute(
+                        "UPDATE note_media SET status = 'pending', local_path = '', file_size = 0, error_msg = ''"
+                    )
+                if clear_boards:
+                    deleted["boards"] = int(conn.execute("DELETE FROM boards").rowcount or 0)
+                if clear_trends:
+                    deleted["trend_snapshots"] = int(
+                        conn.execute("DELETE FROM trend_snapshots").rowcount or 0
+                    )
+                if clear_sync_jobs:
+                    deleted["sync_jobs"] = int(conn.execute("DELETE FROM sync_jobs").rowcount or 0)
+
+            # Reclaim disk space cleanly outside transaction
+            conn = sqlite3.connect(str(self._db_path), timeout=30.0)
+            try:
+                conn.execute("VACUUM")
+            finally:
+                conn.close()
+        return deleted

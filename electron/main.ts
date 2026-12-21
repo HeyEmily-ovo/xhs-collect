@@ -25,6 +25,18 @@ let backendUrl = `http://127.0.0.1:${backendPort}`;
 let clipboardTimer: NodeJS.Timeout | null = null;
 let lastClipboardText = "";
 
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    path.join(__dirname, "..", "assets", "icon.ico"),
+    path.join(__dirname, "..", "assets", "icon.png"),
+    path.join(process.resourcesPath || "", "assets", "icon.ico"),
+  ];
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return undefined;
+}
+
 function findFreePort(preferred: number): Promise<number> {
   return new Promise((resolve) => {
     const server = net.createServer();
@@ -253,6 +265,7 @@ async function openXhsLoginWindow(forceFresh: boolean): Promise<{
       height: 760,
       parent: mainWindow ?? undefined,
       modal: false,
+      icon: resolveAppIconPath(),
       title: "小红书扫码登录 — 登录成功后将自动捕获 Cookie 并关闭",
       autoHideMenuBar: true,
       webPreferences: {
@@ -349,19 +362,31 @@ async function openXhsLoginWindow(forceFresh: boolean): Promise<{
 
 async function createMainWindow(): Promise<void> {
   mainWindow = new BrowserWindow({
-    width: 1380,
-    height: 880,
-    minWidth: 1080,
-    minHeight: 700,
+    width: 1420,
+    height: 900,
+    minWidth: 960,
+    minHeight: 640,
     title: "XHS Collect · 小红书竞品素材与趋势工作台",
+    icon: resolveAppIconPath(),
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    resizable: true,
+    hasShadow: true,
     autoHideMenuBar: true,
-    backgroundColor: "#09090b",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
     },
+  });
+
+  mainWindow.on("maximize", () => {
+    mainWindow?.webContents.send("window:maximized-change", true);
+  });
+  mainWindow.on("unmaximize", () => {
+    mainWindow?.webContents.send("window:maximized-change", false);
   });
 
   if (isDev) {
@@ -407,6 +432,28 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle("xhs:set-clipboard-monitor", (_event, enabled: boolean) => {
     return setClipboardMonitor(Boolean(enabled));
+  });
+
+  ipcMain.handle("window:minimize", () => {
+    mainWindow?.minimize();
+  });
+
+  ipcMain.handle("window:toggle-maximize", () => {
+    if (!mainWindow) return false;
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+      return false;
+    }
+    mainWindow.maximize();
+    return true;
+  });
+
+  ipcMain.handle("window:close", () => {
+    mainWindow?.close();
+  });
+
+  ipcMain.handle("window:is-maximized", () => {
+    return mainWindow?.isMaximized() ?? false;
   });
 }
 

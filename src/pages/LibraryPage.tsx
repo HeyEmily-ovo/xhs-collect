@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { MasonryGrid } from "../components/MasonryGrid";
 import { NoteCard } from "../components/NoteCard";
 import { api } from "../lib/api";
 import { copyToClipboard } from "../lib/format";
@@ -314,18 +315,21 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             </div>
           </div>
         ) : (
-          <div className="masonry-grid columns-2 md:columns-3 xl:columns-4 2xl:columns-5">
-            {notes.map((note) => (
+          <MasonryGrid
+            items={notes}
+            getKey={(n) => n.note_id}
+            minColumnWidth={225}
+            maxColumns={6}
+            renderItem={(note) => (
               <NoteCard
-                key={note.note_id}
                 note={note}
                 selected={selectedIds.includes(note.note_id)}
                 selectionMode={selectedIds.length > 0}
                 onToggleSelect={toggleSelect}
                 onClick={(n) => onSelectNote(n.note_id)}
               />
-            ))}
-          </div>
+            )}
+          />
         )}
       </div>
 

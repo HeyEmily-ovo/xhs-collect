@@ -2,11 +2,13 @@ import type {
   AppSettings,
   AuthStatus,
   BoardSummary,
+  ClearLocalDataPayload,
   CustomTag,
   LibraryStats,
   MediaDownloadStatus,
   NoteItem,
   NoteMedia,
+  StorageSummary,
   SyncJob,
   TrendSnapshot,
 } from "../types/api";
@@ -281,12 +283,24 @@ export const api = {
   deleteTrendSnapshot: (id: number) =>
     request<{ deleted: boolean }>(`/api/trends/snapshots/${id}`, { method: "DELETE" }),
 
-  // Settings
+  // Settings & Local Storage
   getSettings: () => request<AppSettings>("/api/settings"),
   updateSettings: (patch: Partial<AppSettings>) =>
     request<AppSettings>("/api/settings", {
       method: "PATCH",
       body: JSON.stringify(patch),
+    }),
+  getStorageSummary: () => request<StorageSummary>("/api/settings/storage-summary"),
+  clearLocalData: (body: ClearLocalDataPayload) =>
+    request<{
+      ok: boolean;
+      deleted: Record<string, number>;
+      media_files_removed: number;
+      export_files_removed: number;
+      freed_bytes: number;
+    }>("/api/settings/clear-data", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
   testLlm: (overrides: Partial<AppSettings>) =>
     request<{ ok: boolean; reply: string }>("/api/settings/test-llm", {

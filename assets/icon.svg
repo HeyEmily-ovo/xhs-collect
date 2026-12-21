@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5470" />
+      <stop offset="52%" stop-color="#FF2442" />
+      <stop offset="100%" stop-color="#C81034" />
+    </linearGradient>
+    <linearGradient id="glossGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FFF2F4" />
+    </linearGradient>
+    <linearGradient id="sparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="100%" stop-color="#FDE047" />
+    </linearGradient>
+    <filter id="cardShadow" x="-15%" y="-15%" width="135%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#7A071E" flood-opacity="0.32" />
+    </filter>
+  </defs>
+
+  <!-- Main squircle background -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#glossGrad)" />
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="4" />
+
+  <!-- Back layered note card -->
+  <g transform="rotate(-9 256 266)">
+    <rect x="118" y="118" width="234" height="292" rx="34" fill="#FFFFFF" fill-opacity="0.24" />
+  </g>
+
+  <!-- Front collector card -->
+  <g filter="url(#cardShadow)">
+    <rect x="142" y="108" width="234" height="296" rx="34" fill="url(#cardGrad)" />
+
+    <!-- Media cover preview area inside card -->
+    <rect x="166" y="134" width="186" height="148" rx="22" fill="#FFE4E8" />
+    <!-- Minimalist mountain/sun cover art inside preview -->
+    <circle cx="212" cy="180" r="18" fill="#FF2442" fill-opacity="0.25" />
+    <path d="M166 254 L218 206 C224 200 233 200 239 206 L270 236 L296 212 C302 206 311 206 317 212 L352 246 L352 260 C352 272 342 282 330 282 L188 282 C176 282 166 272 166 260 Z" fill="#FF2442" fill-opacity="0.82" />
+
+    <!-- Bookmark ribbon on card -->
+    <path d="M294 108 H338 V174 L316 158 L294 174 Z" fill="#FF2442" />
+
+    <!-- Note text lines -->
+    <rect x="168" y="306" width="150" height="18" rx="9" fill="#27272A" fill-opacity="0.86" />
+    <rect x="168" y="338" width="102" height="14" rx="7" fill="#71717A" fill-opacity="0.45" />
+
+    <!-- Little red heart at bottom right of card -->
+    <path d="M332 365 C332 365 314 353 314 341 C314 334 319 329 325 329 C329 329 331 331 332 334 C333 331 335 329 339 329 C345 329 350 334 350 341 C350 353 332 365 332 365 Z" fill="#FF2442" />
+  </g>
+
+  <!-- Sparkle star (trends & inspiration) -->
+  <path d="M406 86 C408 112 418 122 444 124 C418 126 408 136 406 162 C404 136 394 126 368 124 C394 122 404 112 406 86 Z" fill="url(#sparkleGrad)" />
+  <circle cx="104" cy="396" r="10" fill="#FFFFFF" fill-opacity="0.55" />
+</svg>
