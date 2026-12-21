@@ -65,7 +65,7 @@ class SettingsManager:
         merged = dict(DEFAULT_SETTINGS)
         if self.settings_file.exists():
             try:
-                raw = json.loads(self.settings_file.read_text(encoding="utf-8"))
+                raw = json.loads(self.settings_file.read_text(encoding="utf-8-sig"))
                 if isinstance(raw, dict):
                     merged.update(raw)
             except Exception as exc:

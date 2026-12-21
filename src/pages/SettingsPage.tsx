@@ -62,7 +62,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     if (!window.xhsDesktop || !settings) return;
     const picked = await window.xhsDesktop.pickFolder(settings[field]);
     if (picked) {
-      setSettings({ ...settings, [field]: picked });
+      const next = { ...settings, [field]: picked };
+      setSettings(next);
+      setMsg("");
+      setError("");
+      try {
+        const updated = await api.updateSettings({ [field]: picked });
+        setSettings(updated);
+        onSettingsChanged(updated);
+        setMsg(`存储路径已更新并保存：${picked}`);
+      } catch (err: any) {
+        setError(err.message || "保存路径失败");
+      }
     }
   };
 
