@@ -4,17 +4,20 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  FolderInput,
   FolderOpen,
   Link2,
+  ListChecks,
   Loader2,
   Search,
   Sparkles,
+  Square,
   X,
 } from "lucide-react";
+import { MarkdownViewer } from "../components/MarkdownViewer";
 import { MasonryGrid } from "../components/MasonryGrid";
 import { NoteCard } from "../components/NoteCard";
 import { api } from "../lib/api";
-import { copyToClipboard } from "../lib/format";
 import type { BoardSummary, CustomTag, NoteItem } from "../types/api";
 
 interface LibraryPageProps {
@@ -54,7 +57,11 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
   const [tagId, setTagId] = useState<string>("");
   const [sort, setSort] = useState("created_desc");
 
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchBoardId, setBatchBoardId] = useState("");
+  const [batchAssigning, setBatchAssigning] = useState(false);
+
   const [exportMsg, setExportMsg] = useState<{ text: string; path?: string } | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -77,7 +84,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
           tag_id: tagId ? Number(tagId) : null,
           sort,
           page: 1,
-          page_size: 120,
+          page_size: 200,
         }),
         api.listCustomTags(),
       ]);
@@ -87,6 +94,9 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
       if (source === "all" && !search && noteType === "all" && !tagId) {
         onTotalChange(res.total);
       }
+      // Keep only selections still present in current view
+      const validSet = new Set(res.items.map((n) => n.note_id));
+      setSelectedIds((prev) => prev.filter((id) => validSet.has(id)));
     } finally {
       setLoading(false);
     }
@@ -97,10 +107,52 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
     return () => clearTimeout(timer);
   }, [search, source, noteType, tagId, sort, refreshSignal]);
 
+  const inSelectionMode = multiSelectMode || selectedIds.length > 0;
+  const allSelected = notes.length > 0 && selectedIds.length === notes.length;
+
   const toggleSelect = (noteId: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(noteId) ? prev.filter((x) => x !== noteId) : [...prev, noteId]
-    );
+    setSelectedIds((prev) => {
+      const exists = prev.includes(noteId);
+      const next = exists ? prev.filter((x) => x !== noteId) : [...prev, noteId];
+      return next;
+    });
+  };
+
+  const handleToggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setMultiSelectMode(true);
+      setSelectedIds(notes.map((n) => n.note_id));
+    }
+  };
+
+  const handleInvertSelection = () => {
+    setMultiSelectMode(true);
+    const current = new Set(selectedIds);
+    setSelectedIds(notes.filter((n) => !current.has(n.note_id)).map((n) => n.note_id));
+  };
+
+  const handleExitMultiSelect = () => {
+    setMultiSelectMode(false);
+    setSelectedIds([]);
+  };
+
+  const handleBatchAssignBoard = async () => {
+    if (!batchBoardId || selectedIds.length === 0) return;
+    setBatchAssigning(true);
+    try {
+      const bid = Number(batchBoardId);
+      await Promise.all(selectedIds.map((nid) => api.addNoteToBoard(bid, nid)));
+      const boardName = boards.find((b) => b.id === bid)?.name || "选题看板";
+      setExportMsg({ text: `已将 ${selectedIds.length} 篇笔记归入「${boardName}」` });
+      setBatchBoardId("");
+      await loadNotes();
+    } catch (err: any) {
+      setExportMsg({ text: err.message || "批量归入选题失败" });
+    } finally {
+      setBatchAssigning(false);
+    }
   };
 
   const handleExport = async (format: "markdown" | "excel") => {
@@ -196,6 +248,44 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               <option value="ratio_desc">最高藏赞比（干货）</option>
             </select>
 
+            {/* Explicit Multi-Select & Select-All controls */}
+            <button
+              type="button"
+              disabled={notes.length === 0}
+              onClick={() => {
+                if (inSelectionMode) {
+                  handleExitMultiSelect();
+                } else {
+                  setMultiSelectMode(true);
+                }
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-40 ${
+                inSelectionMode
+                  ? "bg-xhs-500 text-white shadow-sm"
+                  : "bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200"
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              {inSelectionMode ? "退出多选" : "多选"}
+            </button>
+
+            <button
+              type="button"
+              disabled={notes.length === 0}
+              onClick={handleToggleSelectAll}
+              className="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 disabled:opacity-40"
+            >
+              {allSelected ? (
+                <>
+                  <CheckSquare className="w-3.5 h-3.5 text-xhs-500" /> 取消全选
+                </>
+              ) : (
+                <>
+                  <Square className="w-3.5 h-3.5" /> 一键全选
+                </>
+              )}
+            </button>
+
             <button
               onClick={() => handleExport("markdown")}
               disabled={exporting || total === 0}
@@ -216,7 +306,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
           </div>
         </div>
 
-        {/* Source filter pills + selection bar */}
+        {/* Source filter pills */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {SOURCE_FILTERS.map((sf) => (
@@ -234,31 +324,81 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             ))}
             <span className="text-xs text-slate-400 ml-2">共 {total} 篇</span>
           </div>
+        </div>
 
-          {selectedIds.length > 0 && (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-xhs-600 dark:text-rose-400 font-medium flex items-center gap-1">
-                <CheckSquare className="w-3.5 h-3.5" /> 已选 {selectedIds.length} 篇
+        {/* Multi-select batch action bar */}
+        {inSelectionMode && (
+          <div className="px-3.5 py-2.5 rounded-xl bg-rose-50/80 dark:bg-xhs-500/10 border border-rose-200/80 dark:border-xhs-500/30 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xhs-600 dark:text-rose-300 font-semibold flex items-center gap-1.5">
+                <CheckSquare className="w-4 h-4" />
+                已选 {selectedIds.length} / {notes.length} 篇
               </span>
               <button
+                type="button"
+                onClick={handleToggleSelectAll}
+                className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-xhs-500/50"
+              >
+                {allSelected ? "取消全选" : "全选当前"}
+              </button>
+              <button
+                type="button"
+                onClick={handleInvertSelection}
+                className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-xhs-500/50"
+              >
+                反选
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {boards.length > 0 && selectedIds.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={batchBoardId}
+                    onChange={(e) => setBatchBoardId(e.target.value)}
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs"
+                  >
+                    <option value="">批量归入选题…</option>
+                    {boards.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!batchBoardId || batchAssigning}
+                    onClick={handleBatchAssignBoard}
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-medium flex items-center gap-1 disabled:opacity-40"
+                  >
+                    <FolderInput className="w-3.5 h-3.5" /> 归入
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
                 onClick={() => {
                   setOutlineOpen(true);
                   setOutlineResult("");
                   setOutlineError("");
                 }}
-                className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-medium flex items-center gap-1"
+                className="px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-medium flex items-center gap-1 disabled:opacity-40"
               >
                 <Sparkles className="w-3.5 h-3.5" /> AI 基于选中竞品生成大纲
               </button>
+
               <button
-                onClick={() => setSelectedIds([])}
-                className="text-slate-400 hover:text-slate-600"
+                type="button"
+                onClick={handleExitMultiSelect}
+                className="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200"
               >
-                清空选择
+                完成
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {exportMsg && (
           <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between">
@@ -324,7 +464,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               <NoteCard
                 note={note}
                 selected={selectedIds.includes(note.note_id)}
-                selectionMode={selectedIds.length > 0}
+                selectionMode={inSelectionMode}
                 onToggleSelect={toggleSelect}
                 onClick={(n) => onSelectNote(n.note_id)}
               />
@@ -333,14 +473,14 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
         )}
       </div>
 
-      {/* AI Outline Modal */}
+      {/* AI Outline Modal with Rendered / Source Markdown Viewer & Export MD */}
       {outlineOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setOutlineOpen(false)}
         >
           <div
-            className="w-full max-w-2xl max-h-[85vh] rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[88vh] rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
@@ -387,19 +527,11 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 </div>
               )}
               {outlineResult && (
-                <div className="space-y-2">
-                  <div className="flex justify-end">
-                    <button
-                      onClick={() => copyToClipboard(outlineResult)}
-                      className="text-xs text-violet-600 dark:text-violet-400 hover:underline"
-                    >
-                      复制大纲 Markdown
-                    </button>
-                  </div>
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-950 text-xs leading-relaxed whitespace-pre-wrap text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-800">
-                    {outlineResult}
-                  </div>
-                </div>
+                <MarkdownViewer
+                  content={outlineResult}
+                  exportFilename={`AI创作大纲_${outlineTopic.trim() || "未命名"}`}
+                  title={<span>「{outlineTopic.trim() || "选题"}」原创创作大纲</span>}
+                />
               )}
             </div>
           </div>

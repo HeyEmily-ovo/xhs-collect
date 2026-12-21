@@ -32,6 +32,7 @@ def start_likes_sync(body: SyncUserNotesRequest, request: Request):
             max_pages=body.max_pages,
             fetch_detail=body.fetch_detail,
             fetch_comments=body.fetch_comments,
+            auto_download_media=body.auto_download_media,
             cursor_checkpoint=body.cursor_checkpoint,
         )
     except XhsAuthExpiredError as exc:
@@ -51,6 +52,7 @@ def start_collections_sync(body: SyncUserNotesRequest, request: Request):
             max_pages=body.max_pages,
             fetch_detail=body.fetch_detail,
             fetch_comments=body.fetch_comments,
+            auto_download_media=body.auto_download_media,
             cursor_checkpoint=body.cursor_checkpoint,
         )
     except XhsAuthExpiredError as exc:
@@ -80,6 +82,7 @@ def start_creator_sync(body: CreatorSyncRequest, request: Request):
             body.profile_url,
             max_notes=body.max_notes,
             fetch_detail=body.fetch_detail,
+            auto_download_media=body.auto_download_media,
             board_id=body.board_id,
         )
     except XhsAuthExpiredError as exc:

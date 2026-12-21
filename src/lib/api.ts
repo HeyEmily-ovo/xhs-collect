@@ -156,6 +156,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  exportMarkdownDoc: (body: { filename: string; content: string; output_dir?: string }) =>
+    request<{ format: string; filename: string; path: string; dir: string }>(
+      "/api/notes/export-markdown-doc",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      }
+    ),
   generateAiOutline: (body: {
     topic: string;
     note_ids: string[];
@@ -197,6 +205,7 @@ export const api = {
     incremental?: boolean;
     max_pages?: number;
     fetch_detail?: boolean;
+    auto_download_media?: boolean;
     cursor_checkpoint?: string;
   }) =>
     request<SyncJob>("/api/sync/likes", {
@@ -207,6 +216,7 @@ export const api = {
     incremental?: boolean;
     max_pages?: number;
     fetch_detail?: boolean;
+    auto_download_media?: boolean;
     cursor_checkpoint?: string;
   }) =>
     request<SyncJob>("/api/sync/collections", {
@@ -217,6 +227,7 @@ export const api = {
     profile_url: string;
     max_notes?: number;
     fetch_detail?: boolean;
+    auto_download_media?: boolean;
     board_id?: number | null;
   }) =>
     request<SyncJob>("/api/sync/creator", {

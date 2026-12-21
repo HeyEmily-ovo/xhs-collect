@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.models import (
     AiOutlineRequest,
+    ExportMarkdownTextRequest,
     ExportRequest,
     NoteAnnotationsUpdate,
     UrlImportRequest,
@@ -103,6 +104,15 @@ def export_notes(body: ExportRequest, request: Request):
         fmt=body.format,
         bundle_name=bundle_name,
         include_comments=body.include_comments,
+        output_dir=body.output_dir,
+    )
+
+
+@router.post("/export-markdown-doc")
+def export_markdown_doc(body: ExportMarkdownTextRequest, request: Request):
+    return request.app.state.container.export_service.export_markdown_document(
+        filename=body.filename,
+        content=body.content,
         output_dir=body.output_dir,
     )
 

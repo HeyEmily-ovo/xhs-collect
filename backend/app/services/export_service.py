@@ -69,6 +69,26 @@ class ExportService:
         self._write_markdown_bundle(notes, target_dir, include_comments=include_comments)
         return {"format": "markdown", "path": str(target_dir), "count": len(notes)}
 
+    def export_markdown_document(
+        self,
+        *,
+        filename: str,
+        content: str,
+        output_dir: str = "",
+    ) -> dict[str, Any]:
+        base_dir = Path(output_dir) if output_dir else self.settings.export_dir
+        base_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        stem = _safe_name(filename.removesuffix(".md"), 48)
+        target = base_dir / f"{stem}_{stamp}.md"
+        target.write_text(content, encoding="utf-8")
+        return {
+            "format": "markdown",
+            "filename": target.name,
+            "path": str(target),
+            "dir": str(base_dir),
+        }
+
     def _write_markdown_bundle(
         self,
         notes: list[dict[str, Any]],

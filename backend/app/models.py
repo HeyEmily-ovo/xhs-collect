@@ -50,6 +50,7 @@ class SyncUserNotesRequest(BaseModel):
     max_pages: int = Field(default=10, ge=1, le=50)
     fetch_detail: bool = Field(default=True)
     fetch_comments: Optional[bool] = None
+    auto_download_media: bool = Field(default=True)
     cursor_checkpoint: str = Field(default="")
 
 
@@ -57,6 +58,7 @@ class CreatorSyncRequest(BaseModel):
     profile_url: str = Field(..., min_length=5)
     max_notes: int = Field(default=30, ge=1, le=200)
     fetch_detail: bool = Field(default=True)
+    auto_download_media: bool = Field(default=True)
     board_id: Optional[int] = None
 
 
@@ -92,6 +94,12 @@ class ExportRequest(BaseModel):
     note_ids: list[str] = Field(default_factory=list)
     board_id: Optional[int] = None
     include_comments: bool = True
+    output_dir: str = ""
+
+
+class ExportMarkdownTextRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=120)
+    content: str = Field(..., min_length=1)
     output_dir: str = ""
 
 

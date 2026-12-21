@@ -303,6 +303,7 @@ class XhsService:
         max_pages: int = 10,
         fetch_detail: bool = True,
         fetch_comments: Optional[bool] = None,
+        auto_download_media: bool = True,
         cursor_checkpoint: str = "",
     ) -> dict[str, Any]:
         if job_type not in ("likes", "collections"):
@@ -331,6 +332,7 @@ class XhsService:
                 "max_pages": max_pages,
                 "fetch_detail": fetch_detail,
                 "fetch_comments": fetch_comments,
+                "auto_download_media": auto_download_media,
                 "cursor_checkpoint": cursor_checkpoint,
                 "cancel_ev": cancel_ev,
             },
@@ -345,6 +347,7 @@ class XhsService:
         *,
         max_notes: int = 30,
         fetch_detail: bool = True,
+        auto_download_media: bool = True,
         board_id: Optional[int] = None,
     ) -> dict[str, Any]:
         user_id, xsec_token, xsec_source = parse_user_url(profile_url)
@@ -365,6 +368,7 @@ class XhsService:
                 "xsec_source": xsec_source,
                 "max_notes": max_notes,
                 "fetch_detail": fetch_detail,
+                "auto_download_media": auto_download_media,
                 "board_id": board_id,
                 "cancel_ev": cancel_ev,
             },
@@ -389,6 +393,7 @@ class XhsService:
         max_pages: int,
         fetch_detail: bool,
         fetch_comments: Optional[bool],
+        auto_download_media: bool,
         cursor_checkpoint: str,
         cancel_ev: threading.Event,
     ) -> None:
@@ -457,9 +462,11 @@ class XhsService:
                             self.db.update_sync_job(
                                 job_id,
                                 status="completed",
+                                total_count=processed,
                                 message=f"增量同步完成：新增 {added} 篇，跳过已入库 {skipped} 篇。",
                             )
-                            self.media_service.trigger_download()
+                            if auto_download_media and added > 0:
+                                self.media_service.trigger_download()
                             return
                         continue
 
@@ -522,13 +529,14 @@ class XhsService:
             self.db.update_sync_job(
                 job_id,
                 status="completed",
+                total_count=processed,
                 processed_count=processed,
                 added_count=added,
                 skipped_count=skipped,
                 cursor_checkpoint=cursor,
                 message=f"同步完成：共处理 {processed} 篇，新增 {added} 篇，跳过/更新 {skipped} 篇。",
             )
-            if added > 0:
+            if auto_download_media and added > 0:
                 self.media_service.trigger_download()
 
         except XhsRiskControlError as exc:
@@ -577,6 +585,7 @@ class XhsService:
         xsec_source: str,
         max_notes: int,
         fetch_detail: bool,
+        auto_download_media: bool,
         board_id: Optional[int],
         cancel_ev: threading.Event,
     ) -> None:
@@ -669,7 +678,7 @@ class XhsService:
                 skipped_count=skipped,
                 message=f"博主抓取完成：共 {processed} 篇，新增 {added} 篇。",
             )
-            if added > 0:
+            if auto_download_media and added > 0:
                 self.media_service.trigger_download()
 
         except XhsRiskControlError as exc:

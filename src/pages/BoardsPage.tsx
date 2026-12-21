@@ -10,10 +10,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { MarkdownViewer } from "../components/MarkdownViewer";
 import { MasonryGrid } from "../components/MasonryGrid";
 import { NoteCard } from "../components/NoteCard";
 import { api } from "../lib/api";
-import { copyToClipboard } from "../lib/format";
 import type { BoardSummary, NoteItem } from "../types/api";
 
 interface BoardsPageProps {
@@ -323,27 +323,16 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
               )}
 
               {aiOutline && (
-                <div className="p-4 rounded-2xl bg-violet-50/70 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/30 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4" /> AI 创作大纲（基于本选题 {boardNotes.length} 篇竞品）
+                <MarkdownViewer
+                  content={aiOutline}
+                  exportFilename={`AI创作大纲_${activeBoard.name}`}
+                  title={
+                    <span className="text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" /> AI 创作大纲（基于本选题 {boardNotes.length} 篇竞品）
                     </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => copyToClipboard(aiOutline)}
-                        className="text-xs text-violet-600 dark:text-violet-300 underline"
-                      >
-                        复制全文
-                      </button>
-                      <button onClick={() => setAiOutline("")}>
-                        <X className="w-3.5 h-3.5 text-slate-400" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="text-xs whitespace-pre-wrap leading-relaxed text-slate-800 dark:text-zinc-200">
-                    {aiOutline}
-                  </div>
-                </div>
+                  }
+                  onClose={() => setAiOutline("")}
+                />
               )}
 
               {loadingNotes ? (

@@ -26,8 +26,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { MarkdownViewer } from "../components/MarkdownViewer";
 import { api, getProxyImageUrl } from "../lib/api";
-import { copyToClipboard, formatCount, formatDateTime } from "../lib/format";
+import { formatCount, formatDateTime } from "../lib/format";
 import type { BoardSummary, TrendItem, TrendSnapshot } from "../types/api";
 
 interface TrendsPageProps {
@@ -503,19 +504,11 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
                   </div>
                 </div>
                 {activeSnap.ai_summary?.markdown ? (
-                  <div className="space-y-2">
-                    <div className="flex justify-end">
-                      <button
-                        onClick={() => copyToClipboard(activeSnap.ai_summary.markdown || "")}
-                        className="text-xs text-violet-600 dark:text-violet-300 underline"
-                      >
-                        复制分析报告
-                      </button>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/90 dark:bg-zinc-950/70 text-xs whitespace-pre-wrap leading-relaxed text-slate-800 dark:text-zinc-200 border border-violet-100 dark:border-zinc-800">
-                      {activeSnap.ai_summary.markdown}
-                    </div>
-                  </div>
+                  <MarkdownViewer
+                    content={activeSnap.ai_summary.markdown}
+                    exportFilename={`AI趋势拆解_${activeSnap.keyword}`}
+                    title={<span>「{activeSnap.keyword}」AI 趋势拆解报告</span>}
+                  />
                 ) : (
                   <p className="text-xs text-slate-500 dark:text-zinc-400">
                     配置自己的 DeepSeek / OpenAI / Gemini Key 后，可基于当前 {activeSnap.total_notes} 篇真实样本自动总结爆款标题公式、痛点与差异化选题建议。

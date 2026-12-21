@@ -227,10 +227,17 @@ def test_full_api_workflow(tmp_path: Path):
     snap_after = client.get(f"/api/trends/snapshots/{snap['id']}").json()
     assert any(it["note_id"] == "trend_1_1" and it["saved_to_library"] for it in snap_after["items"])
 
-    # 9. Export board to Markdown & Excel
+    # 9. Export board to Markdown & Excel, plus standalone AI Markdown doc export
     exp_md = client.post("/api/notes/export", json={"format": "markdown", "board_id": board_id})
     assert exp_md.status_code == 200
     assert exp_md.json()["count"] == 2
+
+    exp_doc = client.post(
+        "/api/notes/export-markdown-doc",
+        json={"filename": "AI趋势拆解_测试", "content": "# 标题\n\n| A | B |\n|---|---|\n| 1 | 2 |"},
+    )
+    assert exp_doc.status_code == 200
+    assert Path(exp_doc.json()["path"]).is_file()
 
     # 10. Media proxy blocks non-XHS domains (SSRF protection)
     blocked = client.get("/api/media/proxy?url=http://127.0.0.1:8000/secret")

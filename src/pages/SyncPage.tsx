@@ -27,12 +27,22 @@ const JOB_LABELS: Record<string, string> = {
   creator: "博主主页抓取",
 };
 
+function computeJobPercent(job: SyncJob): number {
+  if (job.status === "completed") return 100;
+  if (job.total_count > 0) {
+    return Math.max(4, Math.min(99, Math.round((job.processed_count / job.total_count) * 100)));
+  }
+  if (job.status === "running") return 12;
+  return 0;
+}
+
 export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
   const [jobs, setJobs] = useState<SyncJob[]>([]);
   const [mediaStatus, setMediaStatus] = useState<MediaDownloadStatus | null>(null);
   const [incremental, setIncremental] = useState(true);
   const [maxPages, setMaxPages] = useState(5);
   const [fetchDetail, setFetchDetail] = useState(true);
+  const [autoDownloadMedia, setAutoDownloadMedia] = useState(true);
 
   const [creatorUrl, setCreatorUrl] = useState("");
   const [creatorMax, setCreatorMax] = useState(20);
@@ -48,6 +58,10 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
 
   useEffect(() => {
     loadAll();
+    api
+      .getSettings()
+      .then((s) => setAutoDownloadMedia(Boolean(s.auto_download_images)))
+      .catch(() => {});
   }, []);
 
   const hasActive =
@@ -58,7 +72,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
     const timer = setInterval(async () => {
       await loadAll();
       onDataSynced();
-    }, 2500);
+    }, 1500);
     return () => clearInterval(timer);
   }, [hasActive]);
 
@@ -71,6 +85,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
         incremental: cursor ? false : incremental,
         max_pages: maxPages,
         fetch_detail: fetchDetail,
+        auto_download_media: autoDownloadMedia,
         cursor_checkpoint: cursor,
       });
       await loadAll();
@@ -91,6 +106,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
         profile_url: creatorUrl.trim(),
         max_notes: creatorMax,
         fetch_detail: fetchDetail,
+        auto_download_media: autoDownloadMedia,
         board_id: creatorBoardId ? Number(creatorBoardId) : null,
       });
       setCreatorUrl("");
@@ -113,7 +129,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
 
   const statusBadge = (status: SyncJob["status"]) => {
     const styles: Record<string, string> = {
-      running: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300",
+      running: "bg-xhs-50 text-xhs-600 dark:bg-xhs-500/20 dark:text-rose-300",
       completed: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300",
       paused_risk: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
       failed: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300",
@@ -154,36 +170,46 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
         <div className="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">个人点赞与收藏同步</h3>
-            <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-zinc-300">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={incremental}
-                  onChange={(e) => setIncremental(e.target.checked)}
-                  className="accent-xhs-500"
-                />
-                增量同步（遇已入库自动停止）
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={fetchDetail}
-                  onChange={(e) => setFetchDetail(e.target.checked)}
-                  className="accent-xhs-500"
-                />
-                同步拉取正文与高赞评论
-              </label>
-              <select
-                value={maxPages}
-                onChange={(e) => setMaxPages(Number(e.target.value))}
-                className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-xs"
-              >
-                <option value={2}>最多 2 页 (~60篇)</option>
-                <option value={5}>最多 5 页 (~150篇)</option>
-                <option value={10}>最多 10 页 (~300篇)</option>
-                <option value={25}>最多 25 页 (~750篇)</option>
-              </select>
-            </div>
+            <select
+              value={maxPages}
+              onChange={(e) => setMaxPages(Number(e.target.value))}
+              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-xs"
+            >
+              <option value={2}>最多 2 页 (~60篇)</option>
+              <option value={5}>最多 5 页 (~150篇)</option>
+              <option value={10}>最多 10 页 (~300篇)</option>
+              <option value={25}>最多 25 页 (~750篇)</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-zinc-300">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={incremental}
+                onChange={(e) => setIncremental(e.target.checked)}
+                className="accent-xhs-500"
+              />
+              增量同步（遇已入库自动停止）
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={fetchDetail}
+                onChange={(e) => setFetchDetail(e.target.checked)}
+                className="accent-xhs-500"
+              />
+              同步拉取正文与高赞评论
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer font-medium text-slate-800 dark:text-zinc-100">
+              <input
+                type="checkbox"
+                checked={autoDownloadMedia}
+                onChange={(e) => setAutoDownloadMedia(e.target.checked)}
+                className="accent-xhs-500"
+              />
+              自动下载本地离线媒体
+            </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -296,7 +322,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
                 {mediaStatus.pending_total} 个 · 已占用 {formatBytes(mediaStatus.total_media_bytes)}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {mediaStatus.running ? (
                 <button
                   onClick={() => api.stopMediaDownload().then(setMediaStatus)}
@@ -333,7 +359,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
 
           <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
             <div
-              className="h-full bg-emerald-500 transition-all"
+              className="h-full bg-gradient-to-r from-xhs-500 to-rose-400 transition-all duration-500"
               style={{
                 width:
                   mediaStatus.total_media > 0
@@ -345,7 +371,7 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
         </div>
       )}
 
-      {/* Sync Jobs History */}
+      {/* Sync Jobs History with Card-Fill Progress Bar */}
       <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">最近同步任务记录</h3>
@@ -360,51 +386,102 @@ export const SyncPage: React.FC<SyncPageProps> = ({ boards, onDataSynced }) => {
         {jobs.length === 0 ? (
           <p className="text-xs text-slate-400 py-6 text-center">暂无同步任务记录</p>
         ) : (
-          <div className="space-y-2">
-            {jobs.map((j) => (
-              <div
-                key={j.id}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
-                      {JOB_LABELS[j.job_type] || j.job_type}
-                    </span>
-                    {statusBadge(j.status)}
-                    <span className="text-[11px] text-slate-400">
-                      {formatDateTime(j.created_at)}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-zinc-400">
-                    已处理 {j.processed_count} · 新增 {j.added_count} · 跳过/更新 {j.skipped_count}
-                    {j.message ? ` — ${j.message}` : ""}
-                  </div>
-                </div>
+          <div className="space-y-2.5">
+            {jobs.map((j) => {
+              const pct = computeJobPercent(j);
+              const isRunning = j.status === "running";
+              const isPaused = j.status === "paused_risk";
+              const isDone = j.status === "completed";
+              const showFill = isRunning || isPaused || isDone;
 
-                <div className="flex items-center gap-2">
-                  {j.status === "running" && (
-                    <button
-                      onClick={() => api.cancelSyncJob(j.id).then(loadAll)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-zinc-800 text-xs flex items-center gap-1"
-                    >
-                      <Square className="w-3 h-3" /> 停止
-                    </button>
+              const fillColor = isRunning
+                ? "bg-gradient-to-r from-rose-500/18 via-rose-400/14 to-pink-500/20 dark:from-rose-500/30 dark:via-rose-500/20 dark:to-pink-500/25"
+                : isPaused
+                ? "bg-gradient-to-r from-amber-400/20 to-amber-300/15 dark:from-amber-500/25 dark:to-amber-400/15"
+                : "bg-gradient-to-r from-emerald-500/10 to-teal-400/8 dark:from-emerald-500/15 dark:to-teal-500/10";
+
+              const barAccent = isRunning
+                ? "bg-gradient-to-r from-xhs-500 to-rose-400"
+                : isPaused
+                ? "bg-amber-500"
+                : "bg-emerald-500/70";
+
+              return (
+                <div
+                  key={j.id}
+                  className={`relative overflow-hidden p-4 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border transition-colors ${
+                    isRunning
+                      ? "border-rose-200 dark:border-rose-500/35"
+                      : "border-slate-200/70 dark:border-zinc-800"
+                  }`}
+                >
+                  {/* Card-interior progress fill */}
+                  {showFill && (
+                    <div
+                      className={`pointer-events-none absolute inset-y-0 left-0 transition-all duration-500 ease-out ${fillColor}`}
+                      style={{ width: `${pct}%` }}
+                    />
                   )}
-                  {j.status === "paused_risk" &&
-                    (j.job_type === "likes" || j.job_type === "collections") && (
-                      <button
-                        onClick={() =>
-                          handleStartSync(j.job_type as "likes" | "collections", j.cursor_checkpoint)
-                        }
-                        className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium flex items-center gap-1"
-                      >
-                        <ShieldAlert className="w-3.5 h-3.5" /> 从断点继续
-                      </button>
-                    )}
+                  {/* Bottom progress accent line */}
+                  {showFill && (
+                    <div
+                      className={`pointer-events-none absolute bottom-0 left-0 h-[3px] transition-all duration-500 ease-out ${barAccent}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  )}
+
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                          {JOB_LABELS[j.job_type] || j.job_type}
+                        </span>
+                        {statusBadge(j.status)}
+                        {(isRunning || isPaused) && (
+                          <span className="text-xs font-bold text-xhs-600 dark:text-rose-300 tabular-nums">
+                            {pct}%
+                          </span>
+                        )}
+                        <span className="text-[11px] text-slate-400">
+                          {formatDateTime(j.created_at)}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-700 dark:text-zinc-300">
+                        已处理 {j.processed_count}
+                        {j.total_count > 0 ? ` / ${j.total_count}` : ""} · 新增 {j.added_count} · 跳过/更新{" "}
+                        {j.skipped_count}
+                        {j.message ? ` — ${j.message}` : ""}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {isRunning && (
+                        <button
+                          onClick={() => api.cancelSyncJob(j.id).then(loadAll)}
+                          className="px-3 py-1.5 rounded-lg bg-white/90 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 hover:border-rose-300 text-xs font-medium flex items-center gap-1 shadow-sm"
+                        >
+                          <Square className="w-3 h-3" /> 停止
+                        </button>
+                      )}
+                      {isPaused &&
+                        (j.job_type === "likes" || j.job_type === "collections") && (
+                          <button
+                            onClick={() =>
+                              handleStartSync(
+                                j.job_type as "likes" | "collections",
+                                j.cursor_checkpoint
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium flex items-center gap-1"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" /> 从断点继续
+                          </button>
+                        )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
