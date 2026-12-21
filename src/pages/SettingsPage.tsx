@@ -60,6 +60,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [testingLlm, setTestingLlm] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const [authFeedback, setAuthFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [llmFeedback, setLlmFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [cleanupFeedback, setCleanupFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Local data cleanup state
   const [cleanupForm, setCleanupForm] = useState<ClearLocalDataPayload>({
@@ -145,15 +157,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const handleSaveManualCookie = async () => {
     if (!manualCookie.trim()) return;
     setCookieBusy(true);
-    setMsg("");
-    setError("");
+    setAuthFeedback(null);
     try {
       const status = await api.setCookie(manualCookie.trim(), "manual", true);
       onAuthChanged(status);
       setManualCookie("");
-      setMsg(`Cookie 验证成功，当前账号：${status.nickname || status.user_id}`);
+      setAuthFeedback({
+        kind: "success",
+        text: `Cookie 验证成功，当前账号：${status.nickname || status.user_id}`,
+      });
     } catch (err: any) {
-      setError(err.message || "Cookie 无效或已过期");
+      setAuthFeedback({
+        kind: "error",
+        text: err.message || "Cookie 无效或已过期",
+      });
     } finally {
       setCookieBusy(false);
     }
@@ -161,14 +178,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleVerifySession = async () => {
     setCookieBusy(true);
-    setMsg("");
-    setError("");
+    setAuthFeedback(null);
     try {
       const status = await api.verifySession();
       onAuthChanged(status);
-      setMsg(`登录态有效：${status.nickname || status.user_id}`);
+      setAuthFeedback({
+        kind: "success",
+        text: `登录态有效：${status.nickname || status.user_id}`,
+      });
     } catch (err: any) {
-      setError(err.message || "登录态已失效，请重新扫码登录");
+      setAuthFeedback({
+        kind: "error",
+        text: err.message || "登录态已失效，请重新扫码登录",
+      });
     } finally {
       setCookieBusy(false);
     }
@@ -177,14 +199,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const handleClearCookie = async () => {
     const status = await api.clearCookie();
     onAuthChanged(status);
-    setMsg("已清空本地保存的 Cookie。");
+    setAuthFeedback({ kind: "success", text: "已清空本地保存的 Cookie。" });
   };
 
   const handleTestLlm = async () => {
     if (!settings) return;
     setTestingLlm(true);
-    setMsg("");
-    setError("");
+    setLlmFeedback(null);
     try {
       const res = await api.testLlm({
         llm_provider: settings.llm_provider,
@@ -192,9 +213,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         llm_model: settings.llm_model,
         llm_api_key: settings.llm_api_key,
       });
-      setMsg(`大模型连接成功！返回：${res.reply}`);
+      setLlmFeedback({ kind: "success", text: `大模型连接成功！返回：${res.reply}` });
     } catch (err: any) {
-      setError(err.message || "大模型测试连接失败");
+      setLlmFeedback({ kind: "error", text: err.message || "大模型测试连接失败" });
     } finally {
       setTestingLlm(false);
     }
@@ -204,8 +225,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleExecuteCleanup = async () => {
     setClearing(true);
-    setMsg("");
-    setError("");
+    setCleanupFeedback(null);
     try {
       const res = await api.clearLocalData(cleanupForm);
       setConfirmOpen(false);
@@ -219,9 +239,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       if (res.deleted.sync_jobs) parts.push(`同步记录 ${res.deleted.sync_jobs} 条`);
       if (res.export_files_removed) parts.push(`导出文件 ${res.export_files_removed} 个`);
       const detail = parts.length > 0 ? parts.join("、") : "所选项目";
-      setMsg(`本地数据清理完成：已清理 ${detail}，释放空间 ${formatBytes(res.freed_bytes)}。`);
+      setCleanupFeedback({
+        kind: "success",
+        text: `本地数据清理完成：已清理 ${detail}，释放空间 ${formatBytes(res.freed_bytes)}。`,
+      });
     } catch (err: any) {
-      setError(err.message || "清理本地数据失败");
+      setCleanupFeedback({ kind: "error", text: err.message || "清理本地数据失败" });
     } finally {
       setClearing(false);
     }
@@ -335,6 +358,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </button>
             </div>
           </div>
+
+          {authFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 ${
+                authFeedback.kind === "success"
+                  ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {authFeedback.kind === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                )}
+                {authFeedback.text}
+              </span>
+              <button onClick={() => setAuthFeedback(null)} className="opacity-70 hover:opacity-100">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Section 2: Font Size & Appearance */}
@@ -627,6 +672,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               />
             </div>
           </div>
+
+          {llmFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 ${
+                llmFeedback.kind === "success"
+                  ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {llmFeedback.kind === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                )}
+                {llmFeedback.text}
+              </span>
+              <button onClick={() => setLlmFeedback(null)} className="opacity-70 hover:opacity-100">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Section 6: Local Data Storage & Cleanup */}
@@ -760,6 +827,31 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               清理所选本地数据
             </button>
           </div>
+
+          {cleanupFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 ${
+                cleanupFeedback.kind === "success"
+                  ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {cleanupFeedback.kind === "success" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                )}
+                {cleanupFeedback.text}
+              </span>
+              <button
+                onClick={() => setCleanupFeedback(null)}
+                className="opacity-70 hover:opacity-100"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
