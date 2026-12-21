@@ -81,12 +81,14 @@ class SaveTrendItemRequest(BaseModel):
 class AiAnalyzeTrendRequest(BaseModel):
     snapshot_id: int
     custom_focus: str = ""
+    include_vision: Optional[bool] = None
 
 
 class AiOutlineRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=200)
     note_ids: list[str] = Field(default_factory=list)
     extra_instructions: str = ""
+    include_vision: Optional[bool] = None
 
 
 class ExportRequest(BaseModel):
@@ -120,6 +122,7 @@ class SettingsUpdateRequest(BaseModel):
     llm_base_url: Optional[str] = None
     llm_model: Optional[str] = None
     llm_api_key: Optional[str] = None
+    llm_vision_enabled: Optional[bool] = None
 
 
 class MediaDownloadTriggerRequest(BaseModel):
@@ -134,6 +137,7 @@ class LlmTestRequest(BaseModel):
     llm_base_url: Optional[str] = None
     llm_model: Optional[str] = None
     llm_api_key: Optional[str] = None
+    llm_vision_enabled: Optional[bool] = None
 
 
 class ClearLocalDataRequest(BaseModel):

@@ -49,6 +49,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "llm_base_url": "https://api.deepseek.com/v1",
     "llm_model": "deepseek-chat",
     "llm_api_key": "",
+    "llm_vision_enabled": False,
 }
 
 

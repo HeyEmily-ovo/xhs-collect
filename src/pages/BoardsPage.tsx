@@ -48,7 +48,16 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
   // Export / AI state
   const [exportInfo, setExportInfo] = useState<{ text: string; path?: string } | null>(null);
   const [aiOutline, setAiOutline] = useState("");
+  const [aiVision, setAiVision] = useState(false);
+  const [aiVisionCount, setAiVisionCount] = useState(0);
   const [aiLoading, setAiLoading] = useState(false);
+
+  useEffect(() => {
+    api
+      .getSettings()
+      .then((s) => setAiVision(Boolean(s.llm_vision_enabled)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (boards.length > 0 && !boards.some((b) => b.id === activeBoardId)) {
@@ -124,8 +133,10 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
       const res = await api.generateAiOutline({
         topic: `${activeBoard.name}${activeBoard.description ? `（${activeBoard.description}）` : ""}`,
         note_ids: boardNotes.map((n) => n.note_id),
+        include_vision: aiVision,
       });
       setAiOutline(res.markdown);
+      setAiVisionCount(res.vision_images_used || 0);
     } catch (err: any) {
       setError(err.message || "AI 生成失败，请先在设置中配置 API Key。");
     } finally {
@@ -264,7 +275,16 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-300 cursor-pointer select-none px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800">
+                  <input
+                    type="checkbox"
+                    checked={aiVision}
+                    onChange={(e) => setAiVision(e.target.checked)}
+                    className="accent-violet-600"
+                  />
+                  看图分析封面
+                </label>
                 <button
                   onClick={handleGenerateBoardOutline}
                   disabled={aiLoading || boardNotes.length === 0}
@@ -329,6 +349,11 @@ export const BoardsPage: React.FC<BoardsPageProps> = ({
                   title={
                     <span className="text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" /> AI 创作大纲（基于本选题 {boardNotes.length} 篇竞品）
+                      {aiVisionCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-500/20 text-[11px]">
+                          含 {aiVisionCount} 张封面视觉分析
+                        </span>
+                      )}
                     </span>
                   }
                   onClose={() => setAiOutline("")}

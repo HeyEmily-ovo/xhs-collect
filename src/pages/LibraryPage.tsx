@@ -69,9 +69,18 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [outlineTopic, setOutlineTopic] = useState("");
   const [outlineExtra, setOutlineExtra] = useState("");
+  const [outlineVision, setOutlineVision] = useState(false);
+  const [outlineVisionCount, setOutlineVisionCount] = useState(0);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [outlineResult, setOutlineResult] = useState("");
   const [outlineError, setOutlineError] = useState("");
+
+  useEffect(() => {
+    api
+      .getSettings()
+      .then((s) => setOutlineVision(Boolean(s.llm_vision_enabled)))
+      .catch(() => {});
+  }, []);
 
   const loadNotes = async () => {
     setLoading(true);
@@ -184,8 +193,10 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
         topic: outlineTopic.trim(),
         note_ids: selectedIds,
         extra_instructions: outlineExtra.trim(),
+        include_vision: outlineVision,
       });
       setOutlineResult(res.markdown);
+      setOutlineVisionCount(res.vision_images_used || 0);
     } catch (err: any) {
       setOutlineError(err.message || "生成失败，请检查设置中的大模型 API Key。");
     } finally {
@@ -508,18 +519,29 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   placeholder="可选补充要求：如目标受众为学生党、走干货测评图文风…"
                   className="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
                 />
-                <button
-                  onClick={handleGenerateOutline}
-                  disabled={outlineLoading || !outlineTopic.trim()}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  {outlineLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5" />
-                  )}
-                  {outlineLoading ? "大模型拆解生成中…" : "生成原创创作大纲"}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={outlineVision}
+                      onChange={(e) => setOutlineVision(e.target.checked)}
+                      className="accent-violet-600"
+                    />
+                    看图拆解竞品封面构图与配色（最多 6 张，需多模态模型）
+                  </label>
+                  <button
+                    onClick={handleGenerateOutline}
+                    disabled={outlineLoading || !outlineTopic.trim()}
+                    className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {outlineLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    {outlineLoading ? "大模型拆解生成中…" : "生成原创创作大纲"}
+                  </button>
+                </div>
               </div>
               {outlineError && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs">
@@ -530,7 +552,16 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 <MarkdownViewer
                   content={outlineResult}
                   exportFilename={`AI创作大纲_${outlineTopic.trim() || "未命名"}`}
-                  title={<span>「{outlineTopic.trim() || "选题"}」原创创作大纲</span>}
+                  title={
+                    <span className="flex items-center gap-2">
+                      <span>「{outlineTopic.trim() || "选题"}」原创创作大纲</span>
+                      {outlineVisionCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 text-[11px]">
+                          含 {outlineVisionCount} 张封面视觉分析
+                        </span>
+                      )}
+                    </span>
+                  }
                 />
               )}
             </div>

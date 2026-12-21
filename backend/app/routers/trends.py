@@ -79,7 +79,11 @@ def ai_analyze_snapshot(body: AiAnalyzeTrendRequest, request: Request):
     if snap is None:
         raise HTTPException(status_code=404, detail="快照不存在")
     try:
-        result = c.ai_service.analyze_trend_snapshot(snap, custom_focus=body.custom_focus)
+        result = c.ai_service.analyze_trend_snapshot(
+            snap,
+            custom_focus=body.custom_focus,
+            include_vision=body.include_vision,
+        )
     except AiServiceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     c.db.update_trend_ai_summary(body.snapshot_id, result)

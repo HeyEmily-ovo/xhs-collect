@@ -9,13 +9,16 @@ import {
   ExternalLink,
   FolderOpen,
   Heart,
+  Loader2,
   MessageCircle,
   RefreshCw,
   Save,
   Share2,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
+import { MarkdownViewer } from "./MarkdownViewer";
 import { api, getLocalMediaUrl } from "../lib/api";
 import { copyToClipboard, formatCount, formatDateTime } from "../lib/format";
 import type { BoardSummary, NoteItem } from "../types/api";
@@ -41,6 +44,8 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
   const [copiedKey, setCopiedKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [analyzingCover, setAnalyzingCover] = useState(false);
+  const [coverAnalysisMd, setCoverAnalysisMd] = useState("");
   const [error, setError] = useState("");
 
   // Annotation form state
@@ -57,6 +62,7 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
     }
     setLoading(true);
     setError("");
+    setCoverAnalysisMd("");
     setMediaIdx(0);
     api
       .getNote(noteId)
@@ -143,6 +149,20 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
     await api.deleteNote(note.note_id);
     onDeleted(note.note_id);
     onClose();
+  };
+
+  const handleAiAnalyzeCover = async () => {
+    if (!note) return;
+    setAnalyzingCover(true);
+    setError("");
+    try {
+      const res = await api.aiAnalyzeNoteCover(note.note_id);
+      setCoverAnalysisMd(res.markdown);
+    } catch (err: any) {
+      setError(err.message || "AI 看图拆解失败，请检查设置中的多模态模型配置。");
+    } finally {
+      setAnalyzingCover(false);
+    }
   };
 
   const toggleBoard = (id: number) => {
@@ -507,11 +527,26 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
                 />
               </div>
 
-              {/* Cover breakdown */}
+              {/* Cover breakdown + AI Vision dissection */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
-                  封面构图与视觉拆解
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    封面构图与视觉拆解
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAiAnalyzeCover}
+                    disabled={analyzingCover}
+                    className="px-2 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 text-[11px] font-medium flex items-center gap-1 disabled:opacity-50"
+                  >
+                    {analyzingCover ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3 h-3" />
+                    )}
+                    {analyzingCover ? "看图拆解中…" : "AI 看图拆解"}
+                  </button>
+                </div>
                 <textarea
                   rows={3}
                   value={coverNote}
@@ -519,6 +554,27 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
                   placeholder="记录首图构图、配色、大字卖点为什么吸引点击…"
                   className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-xhs-500/40 resize-none"
                 />
+                {coverAnalysisMd && (
+                  <div className="space-y-1.5 pt-1">
+                    <MarkdownViewer
+                      content={coverAnalysisMd}
+                      exportFilename={`AI封面拆解_${note.title || note.note_id}`}
+                      title={<span className="text-violet-700 dark:text-violet-300">AI 封面视觉拆解</span>}
+                      onClose={() => setCoverAnalysisMd("")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCoverNote((prev) =>
+                          prev ? `${prev}\n\n${coverAnalysisMd}` : coverAnalysisMd
+                        )
+                      }
+                      className="text-[11px] text-xhs-600 dark:text-rose-400 hover:underline font-medium"
+                    >
+                      + 一键填入上方「封面构图与视觉拆解」并待保存
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Hook breakdown */}

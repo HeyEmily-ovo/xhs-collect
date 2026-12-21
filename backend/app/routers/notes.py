@@ -130,6 +130,7 @@ def generate_ai_outline(body: AiOutlineRequest, request: Request):
             topic=body.topic,
             notes=notes,
             extra_instructions=body.extra_instructions,
+            include_vision=body.include_vision,
         )
     except AiServiceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -178,6 +179,18 @@ def refresh_note_detail(note_id: str, request: Request):
     except XhsRiskControlError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except XhsAdapterError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/{note_id}/ai-cover-analyze")
+def ai_analyze_note_cover(note_id: str, request: Request):
+    c = request.app.state.container
+    note = c.db.get_note(note_id, include_comments=False)
+    if note is None:
+        raise HTTPException(status_code=404, detail="未找到该笔记")
+    try:
+        return c.ai_service.analyze_note_cover(note)
+    except AiServiceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

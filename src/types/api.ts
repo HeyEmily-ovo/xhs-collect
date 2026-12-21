@@ -250,7 +250,7 @@ export interface TrendSnapshot {
   note_type_filter: number;
   total_notes: number;
   analytics: TrendAnalytics;
-  ai_summary: { markdown?: string; model?: string; provider?: string };
+  ai_summary: { markdown?: string; model?: string; provider?: string; vision_images_used?: number };
   created_at: number;
   items?: TrendItem[];
 }
@@ -273,6 +273,7 @@ export interface AppSettings {
   llm_model: string;
   llm_api_key: string;
   llm_api_key_configured?: boolean;
+  llm_vision_enabled: boolean;
 }
 
 export interface StorageSummary {

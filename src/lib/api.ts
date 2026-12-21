@@ -168,11 +168,20 @@ export const api = {
     topic: string;
     note_ids: string[];
     extra_instructions?: string;
+    include_vision?: boolean;
   }) =>
-    request<{ markdown: string; topic: string; ref_count: number }>("/api/notes/ai-outline", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
+    request<{ markdown: string; topic: string; ref_count: number; vision_images_used?: number }>(
+      "/api/notes/ai-outline",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      }
+    ),
+  aiAnalyzeNoteCover: (noteId: string) =>
+    request<{ markdown: string; vision_images_used: number; model: string; provider: string }>(
+      `/api/notes/${noteId}/ai-cover-analyze`,
+      { method: "POST" }
+    ),
 
   // Topic Boards
   listBoards: () => request<{ boards: BoardSummary[] }>("/api/boards"),
@@ -286,11 +295,18 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  aiAnalyzeTrend: (snapshotId: number, customFocus = "") =>
-    request<{ markdown: string; model: string; provider: string }>("/api/trends/ai-analyze", {
-      method: "POST",
-      body: JSON.stringify({ snapshot_id: snapshotId, custom_focus: customFocus }),
-    }),
+  aiAnalyzeTrend: (snapshotId: number, customFocus = "", includeVision?: boolean) =>
+    request<{ markdown: string; model: string; provider: string; vision_images_used?: number }>(
+      "/api/trends/ai-analyze",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          snapshot_id: snapshotId,
+          custom_focus: customFocus,
+          ...(includeVision !== undefined ? { include_vision: includeVision } : {}),
+        }),
+      }
+    ),
   deleteTrendSnapshot: (id: number) =>
     request<{ deleted: boolean }>(`/api/trends/snapshots/${id}`, { method: "DELETE" }),
 

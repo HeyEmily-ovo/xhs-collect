@@ -673,6 +673,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </div>
 
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-violet-50/60 dark:bg-violet-500/10 border border-violet-200/70 dark:border-violet-500/20 cursor-pointer text-xs">
+            <input
+              type="checkbox"
+              checked={Boolean(settings.llm_vision_enabled)}
+              onChange={async (e) => {
+                const enabled = e.target.checked;
+                const next = { ...settings, llm_vision_enabled: enabled };
+                setSettings(next);
+                try {
+                  const updated = await api.updateSettings({ llm_vision_enabled: enabled });
+                  setSettings(updated);
+                  onSettingsChanged(updated);
+                } catch {
+                  // keep local state until save
+                }
+              }}
+              className="accent-violet-600 mt-0.5"
+            />
+            <span className="leading-relaxed">
+              <strong className="font-semibold text-violet-900 dark:text-violet-200">
+                默认开启 AI 看图拆解封面构图与配色（多模态）
+              </strong>
+              <span className="block text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                开启后，趋势拆解与创作大纲将附带爆款封面实图，分析构图、配色色值与大字排版。需选用视觉模型（如 gemini-2.5-flash / gpt-4o / qwen-vl-max），纯文本模型（如 deepseek-chat）请保持关闭。
+              </span>
+            </span>
+          </label>
+
           {llmFeedback && (
             <div
               className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 ${

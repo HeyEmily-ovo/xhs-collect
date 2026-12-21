@@ -58,6 +58,7 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
 
   // AI analysis
   const [aiFocus, setAiFocus] = useState("");
+  const [aiVision, setAiVision] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
 
   const loadSnapshots = async (selectId?: number) => {
@@ -69,6 +70,10 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
 
   useEffect(() => {
     loadSnapshots();
+    api
+      .getSettings()
+      .then((s) => setAiVision(Boolean(s.llm_vision_enabled)))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -148,7 +153,7 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
     setAiLoading(true);
     setError("");
     try {
-      const res = await api.aiAnalyzeTrend(activeSnap.id, aiFocus);
+      const res = await api.aiAnalyzeTrend(activeSnap.id, aiFocus, aiVision);
       setActiveSnap({ ...activeSnap, ai_summary: res });
     } catch (err: any) {
       setError(err.message || "AI 拆解失败，请先在「设置」中配置大模型 API Key。");
@@ -485,13 +490,22 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
                     <Sparkles className="w-4 h-4" />
                     AI 爆款趋势拆解（BYOK 可选）
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="flex items-center gap-1.5 text-xs text-violet-800 dark:text-violet-200 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={aiVision}
+                        onChange={(e) => setAiVision(e.target.checked)}
+                        className="accent-violet-600"
+                      />
+                      看图拆解封面构图与配色
+                    </label>
                     <input
                       type="text"
                       value={aiFocus}
                       onChange={(e) => setAiFocus(e.target.value)}
                       placeholder="可选侧重点：如新手账号切入点"
-                      className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 w-56"
+                      className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 w-52"
                     />
                     <button
                       onClick={handleAiAnalyze}
@@ -507,7 +521,16 @@ export const TrendsPage: React.FC<TrendsPageProps> = ({ boards, onSavedToLibrary
                   <MarkdownViewer
                     content={activeSnap.ai_summary.markdown}
                     exportFilename={`AI趋势拆解_${activeSnap.keyword}`}
-                    title={<span>「{activeSnap.keyword}」AI 趋势拆解报告</span>}
+                    title={
+                      <span className="flex items-center gap-2">
+                        <span>「{activeSnap.keyword}」AI 趋势拆解报告</span>
+                        {Boolean(activeSnap.ai_summary.vision_images_used) && (
+                          <span className="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 text-[11px]">
+                            含 {activeSnap.ai_summary.vision_images_used} 张封面视觉拆解
+                          </span>
+                        )}
+                      </span>
+                    }
                   />
                 ) : (
                   <p className="text-xs text-slate-500 dark:text-zinc-400">
