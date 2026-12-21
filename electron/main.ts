@@ -179,6 +179,35 @@ function setClipboardMonitor(enabled: boolean): boolean {
   return true;
 }
 
+async function readXhsCookies(
+  loginSession: Electron.Session
+): Promise<{ map: Map<string, string>; cookieStr: string }> {
+  const allCookies = await loginSession.cookies.get({});
+  const xhsCookies = allCookies.filter((c) =>
+    (c.domain || "").toLowerCase().includes("xiaohongshu.com")
+  );
+  // Prioritize .xiaohongshu.com / edith.xiaohongshu.com over other subdomains
+  const domainRank = (domain: string) => {
+    const d = domain.toLowerCase();
+    if (d === "edith.xiaohongshu.com") return 3;
+    if (d === ".xiaohongshu.com" || d === "xiaohongshu.com") return 2;
+    if (d === "www.xiaohongshu.com") return 1;
+    return 0;
+  };
+  xhsCookies.sort((a, b) => domainRank(a.domain || "") - domainRank(b.domain || ""));
+
+  const map = new Map<string, string>();
+  for (const c of xhsCookies) {
+    if (c.name && c.value) {
+      map.set(c.name, c.value);
+    }
+  }
+  const cookieStr = Array.from(map.entries())
+    .map(([k, v]) => `${k}=${v}`)
+    .join("; ");
+  return { map, cookieStr };
+}
+
 async function openXhsLoginWindow(forceFresh: boolean): Promise<{
   ok: boolean;
   cookie?: string;
@@ -192,9 +221,14 @@ async function openXhsLoginWindow(forceFresh: boolean): Promise<{
     await loginSession.clearStorageData({ storages: ["cookies", "localstorage"] });
   }
 
+  // Snapshot any pre-existing web_session before login starts
+  const initialCookies = await readXhsCookies(loginSession);
+  let baselineWebSession = initialCookies.map.get("web_session") || "";
+
   return new Promise((resolve) => {
     let settled = false;
     let pollTimer: NodeJS.Timeout | null = null;
+    let checking = false;
 
     const finish = (result: {
       ok: boolean;
@@ -233,46 +267,77 @@ async function openXhsLoginWindow(forceFresh: boolean): Promise<{
     loginWin.webContents.setUserAgent(chromeUA);
 
     const checkCookies = async () => {
-      if (settled || loginWin.isDestroyed()) return;
+      if (settled || checking || loginWin.isDestroyed()) return;
+      checking = true;
       try {
-        const cookies = await loginSession.cookies.get({ domain: "xiaohongshu.com" });
-        const map = new Map<string, string>();
-        for (const c of cookies) {
-          if (c.name && c.value) {
-            map.set(c.name, c.value);
-          }
-        }
-        const a1 = map.get("a1");
-        const webSession = map.get("web_session");
-        // Ensure we have an authenticated web_session (not empty) and a1
-        if (a1 && webSession && webSession.length > 10) {
-          // Verify against user/me inside the authenticated browser context to confirm not guest
-          const isLoggedIn = await loginWin.webContents
-            .executeJavaScript(
-              `fetch('https://edith.xiaohongshu.com/api/sns/web/v2/user/me', { credentials: 'include' })
-                .then(r => r.json())
-                .then(d => Boolean(d && d.success && d.data && !d.data.guest && d.data.user_id))
-                .catch(() => true)`
-            )
-            .catch(() => true);
+        const { map, cookieStr } = await readXhsCookies(loginSession);
+        const a1 = map.get("a1") || "";
+        const webSession = map.get("web_session") || "";
+        const idToken = map.get("id_token") || "";
 
-          if (isLoggedIn) {
-            const cookieStr = Array.from(map.entries())
-              .map(([k, v]) => `${k}=${v}`)
-              .join("; ");
+        if (a1 && webSession && webSession.length > 10) {
+          // Detect authenticated state from the live Xiaohongshu Web DOM (no unsigned API fetch)
+          const domLoggedIn = await loginWin.webContents
+            .executeJavaScript(
+              `(() => {
+                try {
+                  if (location.pathname.startsWith('/user/profile/')) return true;
+                  const sideProfile = document.querySelector(
+                    '.side-bar a[href*="/user/profile/"], nav a[href*="/user/profile/"], aside a[href*="/user/profile/"], [class*="side"] a[href*="/user/profile/"]'
+                  );
+                  if (sideProfile) return true;
+                  const state = window.__INITIAL_STATE__;
+                  if (state && state.user && (state.user.loggedIn === true || (state.user.userInfo && state.user.userInfo.userId))) {
+                    return true;
+                  }
+                  return false;
+                } catch {
+                  return false;
+                }
+              })()`
+            )
+            .catch(() => false);
+
+          // On cold start as guest, record the guest web_session as baseline instead of closing early
+          if (!domLoggedIn && !idToken && !baselineWebSession) {
+            baselineWebSession = webSession;
+            return;
+          }
+
+          const webSessionChanged =
+            Boolean(baselineWebSession) && webSession !== baselineWebSession;
+
+          if (domLoggedIn || Boolean(idToken) || webSessionChanged) {
             finish({ ok: true, cookie: cookieStr });
           }
         }
       } catch {
         // ignore transient poll errors
+      } finally {
+        checking = false;
       }
     };
 
-    pollTimer = setInterval(checkCookies, 1600);
+    pollTimer = setInterval(checkCookies, 1200);
     loginWin.webContents.on("did-finish-load", () => {
-      setTimeout(checkCookies, 800);
+      setTimeout(checkCookies, 600);
     });
-    loginWin.on("closed", () => {
+    loginWin.webContents.on("did-navigate-in-page", () => {
+      setTimeout(checkCookies, 400);
+    });
+
+    loginWin.on("closed", async () => {
+      if (settled) return;
+      // Fallback: if the user already logged in and closed the window manually, still try capturing cookies
+      try {
+        const { map, cookieStr } = await readXhsCookies(loginSession);
+        if (map.get("a1") && (map.get("web_session") || "").length > 10) {
+          finish({ ok: true, cookie: cookieStr });
+          return;
+        }
+      } catch {
+        // ignore
+      }
       finish({ ok: false, cancelled: true });
     });
 

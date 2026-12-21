@@ -92,13 +92,14 @@ export const App: React.FC = () => {
     }
     const res = await window.xhsDesktop.openXhsLogin({ forceFresh });
     if (res.ok && res.cookie) {
+      setGlobalNotice("已捕获小红书 Cookie，正在校验账号登录态…");
       try {
         const status = await api.setCookie(res.cookie, "qr_window", true);
         setAuth(status);
         setGlobalNotice(`小红书登录成功：${status.nickname || status.user_id}`);
-        setTimeout(() => setGlobalNotice(""), 3500);
+        setTimeout(() => setGlobalNotice(""), 4000);
       } catch (err: any) {
-        setGlobalNotice(err.message || "捕获 Cookie 后校验失败，请重试");
+        setGlobalNotice(`捕获 Cookie 后校验失败：${err.message || "请点击切换账号重登"}`);
       }
     } else if (res.error) {
       setGlobalNotice(`打开登录窗口失败：${res.error}`);
